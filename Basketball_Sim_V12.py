@@ -14,7 +14,6 @@ RIM_ELASTICITY = 0.55
 FRICTION_AIR = 0.9999
 FRICTION_GROUND = 0.9
 
-# --- Геометрия корта (метры) ---
 COURT_LENGTH_M = 28.0
 HOOP_HEIGHT_M = 3.05
 HOOP_FROM_BASELINE_M = 1.575
@@ -30,11 +29,12 @@ PAINT_DEPTH_M = 5.8
 
 MARGIN_BOTTOM_PX = 60
 MARGIN_TOP_PX = 40
+FLOOR_Y_RATIO = 2.0 / 3.0
+FLOOR_MIN_BOTTOM_SPACE = 140
 
 DEFAULT_WIDTH, DEFAULT_HEIGHT = 1200, 620
 MIN_WIDTH, MIN_HEIGHT = 700, 400
 
-# --- Игровые дефолты ---
 DEFAULT_LAUNCH_HEIGHT_M = 2.5
 START_X_M = 20.0
 DEFAULT_SPEED = 8.3
@@ -43,12 +43,10 @@ DEFAULT_ANGLE = 45.0
 SHOT_TIMEOUT_FRAMES = 1800
 SIMULATE_MAX_STEPS = 1800
 
-# --- Пиксель-арт зал ---
 PA_BASE_W = 320
 PA_BASE_H = 180
-PA_WALL_CUTOFF = 142        # включаем стену, свет, дверь, табло, скамейки
+PA_WALL_CUTOFF = 90
 
-# --- Цвета ---
 C_BG = (10, 14, 22)
 C_FLOOR_BASE = (185, 145, 95)
 C_FLOOR_SEAM = (120, 85, 50)
@@ -67,7 +65,7 @@ C_BACKBOARD_COLOR = (200, 200, 210)
 
 
 # ============================================================
-# ПИКСЕЛЬ-АРТ СЦЕНА ЗАЛА (интеграция внешнего проекта)
+# ПИКСЕЛЬ-АРТ СЦЕНА ЗАЛА
 # ============================================================
 def _pa_wall(surf):
     pygame.draw.rect(surf, (28, 30, 38), (0, 0, PA_BASE_W, 12))
@@ -77,7 +75,6 @@ def _pa_wall(surf):
                                 int(58 + t * 25),
                                 int(72 + t * 25)),
                          (0, y), (PA_BASE_W, y))
-    pygame.draw.rect(surf, (150, 40, 40), (0, 78, PA_BASE_W, 4))
     pygame.draw.rect(surf, (45, 42, 48), (0, 108, PA_BASE_W, 5))
     pygame.draw.rect(surf, (30, 28, 33), (0, 112, PA_BASE_W, 2))
 
@@ -91,8 +88,6 @@ def _pa_floor(surf):
                          (0, y), (PA_BASE_W, y))
     for y in range(120, PA_BASE_H, 12):
         pygame.draw.line(surf, (135, 95, 58), (0, y), (PA_BASE_W, y))
-    pygame.draw.rect(surf, (175, 50, 50), (0, 148, PA_BASE_W, 3))
-    pygame.draw.rect(surf, (230, 210, 180), (0, 152, PA_BASE_W, 1))
 
 
 def _pa_lights(surf):
@@ -120,69 +115,11 @@ def _pa_lighting(surf, t=0):
         surf.blit(glow, (0, 0), special_flags=pygame.BLEND_ADD)
 
 
-def _pa_door(surf, x, y, w, h):
-    pygame.draw.rect(surf, (50, 40, 35), (x - 2, y - 2, w + 4, h + 4))
-    pygame.draw.rect(surf, (70, 55, 45), (x, y, w, h))
-    pygame.draw.rect(surf, (85, 65, 50), (x + 3, y + 3, w - 6, h // 2 - 4))
-    pygame.draw.rect(surf, (85, 65, 50), (x + 3, y + h // 2 + 1, w - 6,
-                                          h // 2 - 4))
-    pygame.draw.rect(surf, (100, 78, 60), (x + 5, y + 5, w - 10, h // 2 - 8))
-    pygame.draw.rect(surf, (100, 78, 60), (x + 5, y + h // 2 + 3, w - 10,
-                                           h // 2 - 8))
-    pygame.draw.rect(surf, (200, 180, 100), (x + w - 6, y + h // 2 - 2, 3, 4))
-    pygame.draw.rect(surf, (240, 220, 140), (x + w - 5, y + h // 2 - 1, 1, 2))
-
-    cx = x + w // 2
-    pygame.draw.rect(surf, (60, 15, 15), (cx - 8, y - 12, 16, 6))
-    pygame.draw.rect(surf, (255, 60, 60), (cx - 7, y - 11, 14, 4))
-    W = (255, 255, 255)
-    pygame.draw.rect(surf, W, (cx - 6, y - 10, 1, 3))
-    pygame.draw.rect(surf, W, (cx - 6, y - 10, 2, 1))
-    pygame.draw.rect(surf, W, (cx - 6, y - 9, 1, 1))
-    pygame.draw.rect(surf, W, (cx - 6, y - 8, 2, 1))
-    pygame.draw.rect(surf, W, (cx - 3, y - 10, 1, 1))
-    pygame.draw.rect(surf, W, (cx - 1, y - 10, 1, 1))
-    pygame.draw.rect(surf, W, (cx - 2, y - 9, 1, 1))
-    pygame.draw.rect(surf, W, (cx - 3, y - 8, 1, 1))
-    pygame.draw.rect(surf, W, (cx - 1, y - 8, 1, 1))
-    pygame.draw.rect(surf, W, (cx, y - 10, 1, 3))
-    pygame.draw.rect(surf, W, (cx + 2, y - 10, 3, 1))
-    pygame.draw.rect(surf, W, (cx + 3, y - 9, 1, 2))
-
-
-def _pa_bench(surf, x, y, w):
-    pygame.draw.rect(surf, (110, 75, 45), (x, y, w, 3))
-    pygame.draw.rect(surf, (135, 92, 58), (x, y, w, 1))
-    pygame.draw.rect(surf, (80, 52, 32), (x + 2, y + 3, 2, 5))
-    pygame.draw.rect(surf, (80, 52, 32), (x + w - 4, y + 3, 2, 5))
-    pygame.draw.rect(surf, (125, 82, 48), (x, y + 8, w, 4))
-    pygame.draw.rect(surf, (150, 102, 62), (x, y + 8, w, 1))
-    pygame.draw.rect(surf, (90, 58, 34), (x, y + 12, w, 1))
-    for lx in [x + 3, x + w - 6]:
-        pygame.draw.rect(surf, (70, 46, 28), (lx, y + 13, 3, 6))
-        pygame.draw.rect(surf, (48, 30, 18), (lx, y + 19, 3, 2))
-
-
-def _pa_scoreboard(surf, x, y):
-    pygame.draw.rect(surf, (20, 20, 30), (x - 1, y - 1, 26, 12))
-    pygame.draw.rect(surf, (50, 50, 65), (x, y, 24, 10))
-    pygame.draw.rect(surf, (15, 15, 20), (x + 1, y + 1, 22, 8))
-    pygame.draw.rect(surf, (255, 60, 60), (x + 3, y + 2, 6, 6))
-    pygame.draw.rect(surf, (15, 15, 20), (x + 5, y + 4, 2, 2))
-    pygame.draw.rect(surf, (60, 220, 100), (x + 14, y + 2, 6, 6))
-    pygame.draw.rect(surf, (15, 15, 20), (x + 16, y + 4, 2, 2))
-
-
 def _build_pixel_gym(surf):
-    """Отрисовка полной пиксель-арт сцены в 320×180."""
     surf.fill((0, 0, 0))
     _pa_wall(surf)
     _pa_floor(surf)
     _pa_lights(surf)
-    _pa_door(surf, 20, 40, 30, 68)
-    _pa_scoreboard(surf, 280, 40)
-    _pa_bench(surf, 50, 122, 90)
-    _pa_bench(surf, 180, 122, 90)
     _pa_lighting(surf, 0)
 
 
@@ -312,7 +249,8 @@ class Geometry:
         self.height = height
         self.scale = width / COURT_LENGTH_M
 
-        self.floor_y = height - MARGIN_BOTTOM_PX
+        self.floor_y = min(int(height * FLOOR_Y_RATIO),
+                           height - FLOOR_MIN_BOTTOM_SPACE)
         self.hoop_y = self.floor_y - int(HOOP_HEIGHT_M * self.scale)
 
         self.rim_radius = max(3, int(HOOP_RIM_DIAMETER_M / 2 * self.scale))
@@ -505,47 +443,116 @@ class GameLogic:
 
         self._build_backgrounds()
 
-    # ---------- Фон ----------
+    # ---------- Фоны ----------
     def _build_backgrounds(self):
         w, h = self.geom.width, self.geom.height
         fy = self.geom.floor_y
 
-        # Пиксель-арт сцена зала в 320×180
         base = pygame.Surface((PA_BASE_W, PA_BASE_H))
         _build_pixel_gym(base)
-
-        # Обрезаем стену+скамейки (без пиксель-арт пола — он у нас свой)
         wall_portion = base.subsurface((0, 0, PA_BASE_W, PA_WALL_CUTOFF))
-        # Тянем на всю ширину и до нашей линии пола
         self.bg_crowd = pygame.transform.scale(wall_portion, (w, fy))
 
-        # Пол — деревянный паркет (наш, отдельный от сцены)
-        self.bg_floor = pygame.Surface((w, h - fy))
-        plank_w = max(28, int(40 * w / 1200))
-        for i in range(0, w, plank_w):
-            phase = (i // plank_w) % 3
-            base_c = C_FLOOR_BASE
-            mods = [(0, 0, 0), (15, 10, 5), (-15, -10, -5)][phase]
-            color = tuple(max(0, min(255, c + m))
-                          for c, m in zip(base_c, mods))
-            pygame.draw.rect(self.bg_floor, color,
-                             (i, 0, plank_w - 1, h - fy))
+        floor_h = h - fy
+        self.bg_floor = pygame.Surface((w, floor_h))
 
-        for j in range(0, h - fy, 40):
-            pygame.draw.line(self.bg_floor, C_FLOOR_SEAM, (0, j), (w, j), 1)
-        for i in range(0, w, plank_w):
-            pygame.draw.line(self.bg_floor, C_FLOOR_SEAM,
-                             (i, 0), (i, h - fy), 1)
+        # --- 1. Сплошная заливка hardwood ---
+        self.bg_floor.fill((198, 156, 108))
 
-        rng = random.Random(7)
-        for _ in range((w // plank_w) * (max(1, (h - fy) // 40))):
-            i = rng.randrange(1, max(2, w // plank_w))
-            j = rng.randrange(1, max(2, (h - fy) // 40))
-            px = i * plank_w - 6
-            py = j * 40 - 6
-            if 0 <= px < w and 0 <= py < h - fy:
-                pygame.draw.rect(self.bg_floor, (90, 60, 35),
-                                 (px, py, 2, 2))
+        # --- 2. Разметка (вид сбоку) ---
+        # ВЕРХ полосы пола (y=0)  = центральная линия (середина ширины корта)
+        # НИЗ полосы (y=floor_h)  = ближняя боковая линия
+        # Круги видны как нижние половины эллипсов.
+        line_col  = (248, 248, 245)
+        paint_col = (95, 130, 170, 150)
+        line_w    = max(2, int(w / 700))
+
+        s  = w / COURT_LENGTH_M
+        cy = 0
+
+        left_ft_x  = int(FT_LINE_FROM_BASELINE_M * s)
+        right_ft_x = int((COURT_LENGTH_M - FT_LINE_FROM_BASELINE_M) * s)
+        center_x   = w // 2
+        left_basket_x  = int(HOOP_FROM_BASELINE_M * s)
+        right_basket_x = int((COURT_LENGTH_M - HOOP_FROM_BASELINE_M) * s)
+        left_three_x  = int((HOOP_FROM_BASELINE_M + THREE_PT_DIST_M) * s)
+        right_three_x = int((COURT_LENGTH_M - HOOP_FROM_BASELINE_M
+                             - THREE_PT_DIST_M) * s)
+
+        depth_scale = floor_h / 7.5
+
+        r_ft_px     = max(3, int(1.8 * s))
+        r_center_px = max(3, int(1.8 * s))
+        r_restr_px  = max(3, int(1.8 * s))
+
+        ry_ft     = max(2, int(1.8 * depth_scale))
+        ry_center = max(2, int(1.8 * depth_scale))
+        ry_restr  = max(2, int(1.8 * depth_scale))
+
+        # --- 3. Заливка штрафных зон ---
+        paint = pygame.Surface((w, floor_h), pygame.SRCALPHA)
+        pygame.draw.rect(paint, paint_col, (0, 0, left_ft_x, floor_h))
+        pygame.draw.rect(paint, paint_col,
+                         (right_ft_x, 0, w - right_ft_x, floor_h))
+        self.bg_floor.blit(paint, (0, 0))
+
+        # --- 4. Белые линии разметки ---
+        # Базовые (края корта)
+        pygame.draw.line(self.bg_floor, line_col, (2, 0), (2, floor_h), line_w)
+        pygame.draw.line(self.bg_floor, line_col, (w - 3, 0), (w - 3, floor_h), line_w)
+        # Штрафные
+        pygame.draw.line(self.bg_floor, line_col, (left_ft_x, 0), (left_ft_x, floor_h), line_w)
+        pygame.draw.line(self.bg_floor, line_col, (right_ft_x, 0), (right_ft_x, floor_h), line_w)
+        # Центральная
+        pygame.draw.line(self.bg_floor, line_col, (center_x, 0), (center_x, floor_h), line_w)
+        # 3-очковые (FIBA 6.75 м от кольца)
+        pygame.draw.line(self.bg_floor, line_col, (left_three_x, 0), (left_three_x, floor_h), line_w)
+        pygame.draw.line(self.bg_floor, line_col, (right_three_x, 0), (right_three_x, floor_h), line_w)
+
+        # --- 5. Нижние половины / четверти эллипсов ---
+        # Штрафные круги — нижняя половина
+        for ft_x in (left_ft_x, right_ft_x):
+            rect = pygame.Rect(ft_x - r_ft_px, cy - ry_ft,
+                               r_ft_px * 2, ry_ft * 2)
+            pygame.draw.arc(self.bg_floor, line_col, rect,
+                            math.pi, 2 * math.pi, line_w)
+
+        # Центральный круг — нижняя половина
+        rect = pygame.Rect(center_x - r_center_px, cy - ry_center,
+                           r_center_px * 2, ry_center * 2)
+        pygame.draw.arc(self.bg_floor, line_col, rect,
+                        math.pi, 2 * math.pi, line_w)
+
+        # Ограниченные зоны у колец — нижние четверти (открыты к центру площадки)
+        rect = pygame.Rect(left_basket_x - r_restr_px, cy - ry_restr,
+                           r_restr_px * 2, ry_restr * 2)
+        pygame.draw.arc(self.bg_floor, line_col, rect,
+                        3 * math.pi / 2, 2 * math.pi, line_w)
+
+        rect = pygame.Rect(right_basket_x - r_restr_px, cy - ry_restr,
+                           r_restr_px * 2, ry_restr * 2)
+        pygame.draw.arc(self.bg_floor, line_col, rect,
+                        math.pi, 3 * math.pi / 2, line_w)
+
+        # --- 6. Градиент затемнения к низу ---
+        grad = pygame.Surface((w, floor_h), pygame.SRCALPHA)
+        denom = max(1, floor_h - 1)
+        for yy in range(floor_h):
+            a = int(55 * yy / denom)
+            pygame.draw.line(grad, (0, 0, 0, a), (0, yy), (w - 1, yy))
+        self.bg_floor.blit(grad, (0, 0))
+
+        # --- 7. Нижняя полоса в цвет стены (без ламп) ---
+        stripe_h = max(32, int(h / 45))
+        strip_y = floor_h - stripe_h
+        for yy in range(stripe_h):
+            t = yy / max(1, stripe_h - 1)
+            col = (int(55 + t * 25), int(58 + t * 25), int(72 + t * 25))
+            pygame.draw.line(self.bg_floor, col,
+                             (0, strip_y + yy), (w - 1, strip_y + yy))
+        # тёмная граница сверху полосы
+        pygame.draw.line(self.bg_floor, (30, 28, 33),
+                         (0, strip_y), (w - 1, strip_y), 2)
 
     # ---------- Утилиты ----------
     def _pick_hoop_by_direction(self, vx_dir, from_x):
@@ -795,53 +802,7 @@ class GameLogic:
         screen.blit(self.bg_floor, (0, self.geom.floor_y))
 
     def draw_court_lines(self, screen):
-        s = self.geom.scale
-        fy = self.geom.floor_y
-        w = self.geom.width
-
-        paint_w = int(PAINT_DEPTH_M * s)
-        pygame.draw.rect(screen, C_PAINT_AREA, (0, fy, paint_w, 14))
-        pygame.draw.rect(screen, C_PAINT_AREA, (w - paint_w, fy, paint_w, 14))
-        pygame.draw.line(screen, C_PAINT_BORDER, (paint_w, fy),
-                         (paint_w, fy + 14), 2)
-        pygame.draw.line(screen, C_PAINT_BORDER, (w - paint_w, fy),
-                         (w - paint_w, fy + 14), 2)
-
-        pygame.draw.line(screen, C_KEY_LINE, (1, fy), (1, fy + 18), 3)
-        pygame.draw.line(screen, C_KEY_LINE, (w - 2, fy),
-                         (w - 2, fy + 18), 3)
-
-        ft_left_x = int(FT_LINE_FROM_BASELINE_M * s)
-        ft_right_x = int((COURT_LENGTH_M - FT_LINE_FROM_BASELINE_M) * s)
-        for x in (ft_left_x, ft_right_x):
-            pygame.draw.line(screen, C_KEY_LINE, (x, fy), (x, fy + 16), 3)
-
-        for hoop in self.geom.hoops:
-            if hoop['side'] == 'left':
-                tx = hoop['x'] + int(THREE_PT_DIST_M * s)
-            else:
-                tx = hoop['x'] - int(THREE_PT_DIST_M * s)
-            if 0 < tx < w:
-                pygame.draw.line(screen, C_KEY_LINE,
-                                 (tx, fy), (tx, fy + 16), 3)
-
-        cx = int(COURT_LENGTH_M / 2 * s)
-        pygame.draw.line(screen, C_KEY_LINE, (cx, fy), (cx, fy + 14), 2)
-
-        font = pygame.font.SysFont('Arial', 10, bold=True)
-        labels = [(ft_left_x, "Штрафная"), (ft_right_x, "Штрафная")]
-        for hoop in self.geom.hoops:
-            labels.append((hoop['x'], "Кольцо"))
-            if hoop['side'] == 'left':
-                labels.append((hoop['x'] + int(THREE_PT_DIST_M * s),
-                               "3-очковая"))
-            else:
-                labels.append((hoop['x'] - int(THREE_PT_DIST_M * s),
-                               "3-очковая"))
-        for x, name in labels:
-            if 40 < x < w - 40:
-                txt = font.render(name, True, (240, 240, 240))
-                screen.blit(txt, (x - txt.get_width() // 2, fy + 20))
+        return
 
     def draw_hoops(self, screen):
         target_idx = (self.get_current_target_hoop_idx()
@@ -981,7 +942,7 @@ def main():
     pygame.init()
     screen = pygame.display.set_mode((DEFAULT_WIDTH, DEFAULT_HEIGHT),
                                      pygame.RESIZABLE)
-    pygame.display.set_caption("Basketball Sim V11 — Pixel Gym")
+    pygame.display.set_caption("Basketball Sim — Side Court")
     clock = pygame.time.Clock()
 
     game = GameLogic(DEFAULT_WIDTH, DEFAULT_HEIGHT)
